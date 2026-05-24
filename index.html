@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShadowNet Terminal</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #02040d;
+      --panel: rgba(2, 5, 20, 0.9);
+      --neon: #6bf4ff;
+      --neon2: #8b7cff;
+      --accent: #ff4d8d;
+      --text: #e4f1ff;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, rgba(107,244,255,0.12), transparent 28%),
+                  radial-gradient(circle at 20% 20%, rgba(139,124,255,0.14), transparent 20%),
+                  linear-gradient(135deg, #02040d 0%, #050713 35%, #070b1c 70%, #020306 100%);
+      color: var(--text);
+      overflow: hidden;
+    }
+    .grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 80px 80px;
+      opacity: 0.14;
+      pointer-events: none;
+    }
+    .container {
+      position: relative;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 3rem 1rem 4rem;
+      display: grid;
+      gap: 1.5rem;
+      grid-template-columns: minmax(0, 1fr) minmax(320px, 420px);
+      align-items: start;
+      min-height: 100vh;
+    }
+    .hero {
+      backdrop-filter: blur(14px);
+      background: rgba(4, 10, 22, 0.82);
+      border: 1px solid rgba(107,244,255,0.18);
+      padding: 2rem 2.2rem;
+      border-radius: 30px;
+      box-shadow: 0 0 80px rgba(0, 143, 255, 0.08);
+      overflow: hidden;
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top right, rgba(107,244,255,0.16), transparent 28%);
+      pointer-events: none;
+    }
+    .hero h1 {
+      font-size: clamp(2.4rem, 3.5vw, 4.2rem);
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+      margin-bottom: 1rem;
+      position: relative;
+      z-index: 1;
+    }
+    .hero p {
+      max-width: 34rem;
+      line-height: 1.8;
+      color: rgba(228,241,255,0.8);
+      margin-bottom: 1.5rem;
+      position: relative;
+      z-index: 1;
+    }
+    .hero .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      position: relative;
+      z-index: 1;
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.85rem 1.1rem;
+      border-radius: 999px;
+      border: 1px solid rgba(107,244,255,0.18);
+      background: rgba(0, 0, 0, 0.22);
+      color: #b9e8ff;
+      font-size: 0.95rem;
+    }
+    .terminal {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, rgba(3,15,34,0.96), rgba(2,6,19,0.98));
+      border: 1px solid rgba(107,244,255,0.16);
+      border-radius: 26px;
+      padding: 1.3rem;
+      min-height: 520px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 80px rgba(0,21,67,0.2);
+    }
+    .terminal::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 20% 10%, rgba(139,124,255,0.13), transparent 18%),
+                  radial-gradient(circle at 90% 25%, rgba(107,244,255,0.1), transparent 16%);
+      pointer-events: none;
+    }
+    .terminal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1rem;
+      position: relative;
+      z-index: 1;
+    }
+    .terminal-title {
+      color: var(--neon);
+      font-size: 0.95rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+    .buttons {
+      display: flex;
+      gap: 0.6rem;
+    }
+    .dot {
+      width: 0.78rem;
+      height: 0.78rem;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.16);
+      box-shadow: inset 0 0 0 0 rgba(255,255,255,0.18);
+      transition: transform 0.2s ease;
+    }
+    .dot:hover { transform: scale(1.1); }
+    .dot:nth-child(1) { background: #ff5d74; }
+    .dot:nth-child(2) { background: #f2cc5a; }
+    .dot:nth-child(3) { background: #5fc27f; }
+    .terminal-body {
+      flex: 1;
+      overflow-y: auto;
+      padding-right: 0.3rem;
+      position: relative;
+      z-index: 1;
+    }
+    .terminal-body::-webkit-scrollbar {
+      width: 8px;
+    }
+    .terminal-body::-webkit-scrollbar-thumb {
+      background: rgba(107,244,255,0.16);
+      border-radius: 999px;
+    }
+    .line {
+      font-family: "Source Code Pro", monospace, monospace;
+      font-size: 0.95rem;
+      line-height: 1.7;
+      color: rgba(191,221,255,0.88);
+      white-space: pre-wrap;
+    }
+    .line span {
+      display: inline-block;
+    }
+    .status {
+      margin-top: 1.3rem;
+      padding: 1rem 1.15rem;
+      border-radius: 18px;
+      border: 1px solid rgba(107,244,255,0.12);
+      background: rgba(1, 5, 18, 0.86);
+      color: #c1e3ff;
+      font-size: 0.95rem;
+      position: relative;
+      z-index: 1;
+    }
+    .status strong { color: var(--neon); }
+    .status .pill {
+      display: inline-flex;
+      padding: 0.18rem 0.7rem;
+      background: rgba(107,244,255,0.12);
+      border-radius: 999px;
+      color: #c9f7ff;
+      font-size: 0.85rem;
+      letter-spacing: 0.08em;
+      margin-left: 0.6rem;
+    }
+    @keyframes pulse {
+      from { opacity: 0.55; transform: scale(0.98); }
+      to { opacity: 1; transform: scale(1.02); }
+    }
+    .glow {
+      animation: pulse 2.4s ease-in-out infinite;
+    }
+    .code-line:nth-child(odd) {
+      color: rgba(151,209,255,0.96);
+    }
+    .code-line.new { color: #9ef6ff; }
+    .accent { color: var(--accent); }
+    .neon { color: var(--neon); }
+    .panel {
+      display: grid;
+      gap: 1.5rem;
+    }
+    .panel-item {
+      background: rgba(4, 9, 21, 0.86);
+      border: 1px solid rgba(107,244,255,0.1);
+      border-radius: 24px;
+      padding: 1.25rem 1.3rem;
+      box-shadow: inset 0 0 15px rgba(33, 54, 85, 0.2);
+      position: relative;
+      overflow: hidden;
+    }
+    .panel-item h2 {
+      font-size: 1rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 0.9rem;
+      color: rgba(173,219,255,0.9);
+    }
+    .panel-item p {
+      line-height: 1.7;
+      color: rgba(204,226,255,0.84);
+    }
+    .panel-item .meter {
+      margin-top: 1rem;
+      width: 100%;
+      height: 0.65rem;
+      background: rgba(255,255,255,0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .meter span {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, #6bf4ff, #8b7cff);
+      width: 0;
+      border-radius: 999px;
+      animation: fillMeter 3s ease forwards;
+    }
+    @keyframes fillMeter {
+      to { width: 100%; }
+    }
+    .split {
+      display: grid;
+      gap: 1.5rem;
+    }
+    .mini-code {
+      background: rgba(0,0,0,0.15);
+      border: 1px solid rgba(107,244,255,0.12);
+      border-radius: 18px;
+      padding: 1rem;
+      font-family: "Source Code Pro", monospace, monospace;
+      font-size: 0.9rem;
+      color: #cbefff;
+      line-height: 1.6;
+    }
+    .mini-code code { display: block; }
+    .footer {
+      position: absolute;
+      bottom: 1.2rem;
+      left: 1rem;
+      right: 1rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      color: rgba(190,220,255,0.6);
+      font-size: 0.88rem;
+      z-index: 1;
+    }
+    .footer span { display: inline-flex; align-items: center; gap: 0.45rem; }
+    .footer .signal { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: #5fffb0; box-shadow: 0 0 10px rgba(95,255,176,0.4); }
+    @media (max-width: 960px) {
+      .container { grid-template-columns: 1fr; }
+      .terminal { min-height: 460px; }
+    }
+    @media (max-width: 640px) {
+      .container { padding-top: 2rem; }
+      .hero { padding: 1.6rem; }
+      .terminal { padding: 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="grid"></div>
+  <main class="container">
+    <section class="hero">
+      <h1 class="glow">SHADOWNET SECURE ACCESS</h1>
+      <p>Initiating target breach protocol. Simulated intrusion, forensic overlay, and encrypted payload injection for cinematic effect. This is a visual hacking interface designed for dramatic short film scenes.</p>
+      <div class="tags">
+        <span class="tag">SYSTEM</span>
+        <span class="tag">BREACH</span>
+        <span class="tag">SECURE LINK</span>
+        <span class="tag">ANALYTICS</span>
+      </div>
+    </section>
+
+    <section class="terminal" aria-label="Hacking terminal window">
+      <div class="terminal-header">
+        <div class="terminal-title">ShadowNet // Command Engine</div>
+        <div class="buttons">
+          <div class="dot"></div>
+          <div class="dot"></div>
+          <div class="dot"></div>
+        </div>
+      </div>
+      <div class="terminal-body" id="terminalBody">
+        <div class="line">[00:00:01] loading modules...</div>
+        <div class="line">[00:00:11] scanning remote host: 192.168.88.110</div>
+        <div class="line">[00:00:17] establishing encrypted tunnel...</div>
+        <div class="line">[00:00:22] injecting phantom credentials...</div>
+        <div class="line">[00:00:29] firewall bypass: <span class="accent">SUCCESS</span></div>
+        <div class="line" id="logTarget">[00:00:34] access vector: <span class="neon">MAINFRAME</span></div>
+      </div>
+      <div class="status">
+        STATUS: <strong>ACTIVE</strong>
+        <span class="pill">ICEBREAKER MODE</span>
+      </div>
+    </section>
+
+    <div class="panel">
+      <article class="panel-item">
+        <h2>TARGET FEED</h2>
+        <p>Remote host: <strong>shadow-core.ob</strong><br>Current response: <strong>0.03ms</strong><br>Active threads: <strong>18</strong></p>
+        <div class="meter"><span style="width: 78%"></span></div>
+      </article>
+      <article class="panel-item">
+        <h2>PROTOCOL</h2>
+        <p>Payload encryption: <strong>AES-512</strong><br>Packet route: <strong>9 / 13 hops</strong><br>Override sequence: <strong>COMPLETED</strong></p>
+        <div class="meter"><span style="width: 92%"></span></div>
+      </article>
+      <article class="panel-item split">
+        <div>
+          <h2>TERMINAL HABIT</h2>
+          <div class="mini-code">
+            <code>sudo /bin/sh -c "echo 'ENGAGE' > /dev/secure"</code>
+            <code>nmap -sV -T4 --script vuln 192.168.88.110</code>
+            <code>python3 shadow_probe.py --silent --override</code>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div class="footer">
+      <span><strong>NODE:</strong> SHD-12ALPHA</span>
+      <span><strong>PING:</strong> 8ms</span>
+      <span><span class="signal"></span> STATUS ONLINE</span>
+    </div>
+  </main>
+
+  <script>
+    const terminalBody = document.getElementById('terminalBody');
+    const logs = [
+      "[00:00:38] keylogger module loaded...",
+      "[00:00:43] system registry sniffing...",
+      "[00:00:49] brute-forcing admin shell...",
+      "[00:00:54] proxy chain stabilized...",
+      "[00:00:58] data shard extracted: <strong>4.8GB</strong>",
+      "[00:01:04] uploading synthetic packet to remote endpoint...",
+      "[00:01:09] user presence obfuscated...",
+      "[00:01:14] access vector locked. preparing override...",
+      "[00:01:19] <span class=\"neon\">ACCESS GRANTED</span> // payload deployed."
+    ];
+    let index = 0;
+    function appendLog() {
+      if (index >= logs.length) return;
+      const line = document.createElement('div');
+      line.className = 'line code-line new';
+      line.innerHTML = logs[index++];
+      terminalBody.appendChild(line);
+      terminalBody.scrollTop = terminalBody.scrollHeight;
+      if (index < logs.length) {
+        setTimeout(appendLog, 1600 + Math.random() * 1200);
+      }
+    }
+    setTimeout(appendLog, 1800);
+  </script>
+</body>
+</html>
